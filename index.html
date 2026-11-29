@@ -5,76 +5,92 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MF Facts Assistant</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: calm, clinical help-desk — facts, a source, nothing else.
-   IDEA: a printed fund-facts card: each answer is a ruled slip with its source stamped at the foot.
-   PICTURE: the live chat itself, at the top, opened mid-use with one answered question.
-   COLOUR and TYPE: white / black / concrete planes, one safety-yellow mark on the facts-only note; Hanken Grotesk.
-   LAYOUT: modest title, chat column (max 760px), scope + sources beneath, disclaimer footer. */
-:root{color-scheme:light dark;
-  --bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ececea);--mute:light-dark(#5b5b58,#a5a5a0);
-  --plane:light-dark(#d8d8d4,#2b2b29);--plane2:light-dark(#efefec,#232322);--line:light-dark(#c6c6c1,#3a3a37);
-  --yel:#ffe600;--warn:light-dark(#8a3b00,#ffb37a);--warnbg:light-dark(#fff3e8,#3a2616)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* VOICE: night-mode fintech terminal — crisp facts, a glowing source stamp, zero advice.
+   IDEA: a neon ticker console; every answer is a lit card whose source is stamped at the foot.
+   PICTURE: the live chat console itself, opened mid-use.
+   COLOUR and TYPE: near-black ink #07070d, electric cyan #00f0ff lead, hot magenta #ff2bd6 for refusals, acid lime #b6ff3b for the facts-only badge; Space Grotesk + JetBrains Mono.
+   LAYOUT: title, console (max 860px), scheme tiles, rules + sources, disclaimer. */
+:root{color-scheme:dark;--bg:#07070d;--panel:#0f0f1a;--panel2:#141426;--ink:#eef0ff;--mute:#9a9cc0;--line:#26264a;
+  --cy:#00f0ff;--mg:#ff2bd6;--lm:#b6ff3b;--am:#ffb020}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:820px;margin:0 auto;padding:clamp(20px,4vw,44px) max(4vw,16px) 40px}
-header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 20px;margin-bottom:18px}
-h1{font-size:clamp(28px,4.4vw,40px);line-height:1.05;font-weight:600;margin:0;text-wrap:balance;letter-spacing:-.01em}
-.sub{color:var(--mute);margin:6px 0 0;font-size:15px}
-.note{display:inline-flex;align-items:center;gap:8px;background:var(--yel);color:#111;font-weight:600;font-size:14px;padding:7px 12px;border-radius:2px;white-space:nowrap}
-.note svg{flex:none}
-.chat{border:1px solid var(--line);background:var(--plane2);border-radius:4px;display:flex;flex-direction:column;min-height:440px}
-.log{flex:1;padding:18px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;max-height:62vh}
+body{margin:0;color:var(--ink);font:16px/1.55 "Space Grotesk",system-ui,sans-serif;overflow-x:clip;
+  background:radial-gradient(900px 500px at 85% -10%,rgba(255,43,214,.18),transparent 60%),radial-gradient(800px 500px at -10% 10%,rgba(0,240,255,.16),transparent 60%),var(--bg);background-attachment:fixed;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(rgba(0,240,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(0,240,255,.05) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(#000,transparent 70%)}
+.wrap{position:relative;max-width:900px;margin:0 auto;padding:clamp(22px,4vw,48px) max(4vw,16px) 48px}
+header{margin-bottom:22px}
+.kicker{font:500 13px "JetBrains Mono",monospace;color:var(--cy);margin:0 0 10px}
+h1{font-size:clamp(30px,5vw,50px);line-height:1.05;font-weight:700;margin:0;text-wrap:balance;letter-spacing:-.02em}
+h1 em{font-style:normal;color:var(--cy);text-shadow:0 0 18px rgba(0,240,255,.6)}
+.sub{color:var(--mute);margin:10px 0 14px;font-size:15px;max-width:62ch}
+.note{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--lm);color:var(--lm);font-weight:600;font-size:14px;padding:7px 14px;border-radius:999px;box-shadow:0 0 14px rgba(182,255,59,.35),inset 0 0 10px rgba(182,255,59,.12);white-space:nowrap}
+.note i{width:8px;height:8px;border-radius:50%;background:var(--lm);box-shadow:0 0 10px var(--lm)}
+.chat{position:relative;border:1px solid rgba(0,240,255,.45);background:linear-gradient(180deg,rgba(20,20,38,.92),rgba(12,12,22,.95));border-radius:18px;display:flex;flex-direction:column;box-shadow:0 0 0 1px rgba(255,43,214,.12),0 0 40px rgba(0,240,255,.15),0 30px 60px rgba(0,0,0,.5)}
+.bar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);font:500 13px "JetBrains Mono",monospace;color:var(--mute)}
+.bar b{width:10px;height:10px;border-radius:50%;background:var(--lm);box-shadow:0 0 10px var(--lm)}
+.bar span:last-child{margin-left:auto}
+.log{padding:18px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;height:min(60vh,560px);min-height:360px;scroll-behavior:smooth}
+.log>*{flex-shrink:0}
 .welcome{font-size:17px;margin:0}
-.ex{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.ex button{font:inherit;font-size:14px;min-height:40px;padding:8px 14px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:999px;cursor:pointer}
-.ex button:hover{background:var(--ink);color:var(--bg)}
-.q{align-self:flex-end;max-width:85%;background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:14px 14px 2px 14px;font-size:15px}
-.q.hidden{background:var(--plane);color:var(--mute);font-style:italic}
-.a{align-self:flex-start;max-width:92%;background:var(--bg);border:1px solid var(--line);border-radius:2px 14px 14px 14px;overflow:hidden}
-.a p{margin:0;padding:12px 16px 10px}
-.a .tag{display:block;font-size:12px;font-weight:600;color:var(--mute);padding:10px 16px 0}
-.a.refuse,.a.pii{border-color:var(--warn)}.a.refuse .tag,.a.pii .tag{color:var(--warn)}
-.a.pii{background:var(--warnbg)}
-.foot{border-top:1px dashed var(--line);padding:8px 16px 10px;font-size:13px;color:var(--mute);display:grid;gap:2px}
-.foot a{color:var(--ink);font-weight:500;text-underline-offset:2px;overflow-wrap:anywhere}
-form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--bg)}
-input{flex:1;font:inherit;font-size:16px;min-height:46px;padding:10px 14px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
-input:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
-form button{font:inherit;font-weight:600;min-height:46px;min-width:84px;padding:0 18px;border:0;border-radius:4px;background:var(--ink);color:var(--bg);cursor:pointer}
-.hint{font-size:13px;color:var(--mute);margin:8px 2px 0}
-.scope{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:26px 0 8px}
-.scope div{background:var(--plane);padding:12px 14px;border-radius:2px}
+.ex{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ex button{font:inherit;font-size:14px;min-height:42px;padding:8px 16px;border:1px solid rgba(0,240,255,.5);background:rgba(0,240,255,.06);color:var(--cy);border-radius:999px;cursor:pointer;transition:background .15s,box-shadow .15s}
+.ex button:hover{background:rgba(0,240,255,.16);box-shadow:0 0 16px rgba(0,240,255,.45)}
+.q{align-self:flex-end;max-width:80%;background:linear-gradient(135deg,var(--mg),#8a2bff);color:#fff;padding:10px 16px;border-radius:16px 16px 4px 16px;font-size:15px;font-weight:500;box-shadow:0 0 22px rgba(255,43,214,.35)}
+.q.hidden{background:#2a2036;color:var(--mute);font-style:italic;box-shadow:none}
+.a{align-self:flex-start;max-width:90%;background:var(--panel2);border:1px solid rgba(0,240,255,.35);border-left:3px solid var(--cy);border-radius:4px 16px 16px 16px;box-shadow:0 0 22px rgba(0,240,255,.12)}
+.a p{margin:0;padding:12px 16px 12px;font-size:15.5px}
+.a .tag{display:block;font:600 12px "JetBrains Mono",monospace;padding:12px 16px 0;color:var(--cy)}
+.a.refuse,.a.oos{border-color:rgba(255,43,214,.5);border-left-color:var(--mg);box-shadow:0 0 22px rgba(255,43,214,.15)}.a.refuse .tag,.a.oos .tag{color:var(--mg)}
+.a.pii{border-color:rgba(255,176,32,.55);border-left-color:var(--am);box-shadow:0 0 22px rgba(255,176,32,.15)}.a.pii .tag{color:var(--am)}
+.a.clarify,.a.gap{border-left-color:var(--lm)}.a.clarify .tag,.a.gap .tag{color:var(--lm)}
+.foot{border-top:1px dashed var(--line);padding:9px 16px 11px;font:13px/1.5 "JetBrains Mono",monospace;color:var(--mute);display:grid;gap:3px}
+.foot a{color:var(--cy);text-underline-offset:3px;overflow-wrap:anywhere}
+.typing{align-self:flex-start;display:flex;gap:5px;padding:12px 16px;border:1px solid var(--line);border-radius:4px 16px 16px 16px;background:var(--panel2)}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--cy);box-shadow:0 0 8px var(--cy);animation:blink 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes blink{50%{opacity:.25}}
+form{display:flex;gap:10px;padding:14px;border-top:1px solid var(--line)}
+input{flex:1;font:inherit;font-size:16px;min-height:48px;padding:10px 16px;border:1px solid var(--line);border-radius:12px;background:#0a0a14;color:var(--ink)}
+input::placeholder{color:#6d6f96}
+input:focus{border-color:var(--cy);box-shadow:0 0 0 1px var(--cy),0 0 18px rgba(0,240,255,.35);outline:none}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--lm);outline-offset:3px}
+form button{font:inherit;font-weight:700;min-height:48px;min-width:92px;padding:0 20px;border:0;border-radius:12px;background:var(--cy);color:#04121a;cursor:pointer;box-shadow:0 0 20px rgba(0,240,255,.55)}
+form button:hover{box-shadow:0 0 30px rgba(0,240,255,.85)}
+.hint{font-size:13px;color:var(--mute);margin:10px 4px 0}
+.scope{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:30px 0 8px}
+.scope div{background:var(--panel);border:1px solid var(--line);padding:14px;border-radius:14px;transition:border-color .15s,box-shadow .15s}
+.scope div:hover{border-color:var(--cy);box-shadow:0 0 18px rgba(0,240,255,.25)}
 .scope b{display:block;font-size:15px;line-height:1.25}
-.scope span{font-size:13px;color:var(--mute)}
-h2{font-size:20px;margin:28px 0 8px;font-weight:600}
-details{border-top:1px solid var(--line);padding:12px 0}
-summary{cursor:pointer;font-weight:600;min-height:28px}
-table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
-th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.scope span{display:block;margin-top:6px;font:12.5px "JetBrains Mono",monospace;color:var(--cy)}
+h2{font-size:22px;margin:32px 0 6px;font-weight:700}
+details{border-top:1px solid var(--line);padding:14px 0}
+summary{cursor:pointer;font-weight:600;min-height:28px;color:var(--cy)}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-weight:600;color:var(--mute);font-size:13px}
-td a{color:var(--ink);overflow-wrap:anywhere}
-.how{margin:10px 0 0;padding-left:20px;color:var(--ink)}.how li{margin:4px 0}
-.disc{margin-top:26px;background:var(--plane);padding:14px 16px;font-size:14px;border-radius:2px}
-.disc b{display:block;margin-bottom:4px}
-@media(max-width:600px){.scope{grid-template-columns:repeat(2,minmax(0,1fr))}.log{max-height:none}.q,.a{max-width:100%}
+td a{color:var(--ink);overflow-wrap:anywhere;text-decoration-color:var(--cy)}
+.how{margin:10px 0 0;padding-left:20px}.how li{margin:5px 0}
+.disc{margin-top:28px;background:var(--panel);border:1px solid rgba(255,43,214,.35);padding:16px 18px;font-size:14px;border-radius:14px;color:#cfd1ee}
+.disc b{display:block;margin-bottom:6px;color:var(--mg)}
+@media(max-width:600px){.scope{grid-template-columns:repeat(2,minmax(0,1fr))}.q,.a{max-width:100%}.log{height:62vh}
+  .bar span:last-child{display:none}
   table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute)}}
-@media(prefers-reduced-motion:no-preference){.a,.q{animation:in .22s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+@media(prefers-reduced-motion:no-preference){.a,.q{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(8px)}}}
+@media(prefers-reduced-motion:reduce){.typing i{animation:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div>
-      <h1>Mutual fund facts, with the source attached</h1>
-      <p class="sub">FAQ assistant for HDFC Mutual Fund schemes · built for Groww users · answers only from AMC, SEBI &amp; AMFI pages</p>
-    </div>
-    <span class="note" role="note"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="#111" stroke-width="1.6"/><path d="M8 4.2v4.6M8 10.9v.9" stroke="#111" stroke-width="1.8" stroke-linecap="round"/></svg>Facts-only. No investment advice.</span>
+    <p class="kicker">HDFC Mutual Fund · built for Groww users</p>
+    <h1>Mutual fund facts, <em>with the source attached</em></h1>
+    <p class="sub">Answers only from official HDFC AMC, SEBI &amp; AMFI pages. One source link in every reply.</p>
+    <span class="note" role="note"><i></i>Facts-only. No investment advice.</span>
   </header>
 
   <section class="chat" aria-label="FAQ assistant">
+    <div class="bar"><b></b><span>MF Facts Assistant</span><span>4 schemes · 25 sources</span></div>
     <div class="log" id="log" aria-live="polite">
       <div>
         <p class="welcome">Hi! Ask me a factual question about HDFC Large Cap, Flexi Cap, Mid Cap or ELSS Tax Saver Fund — expense ratio, exit load, minimum SIP, lock-in, riskometer, benchmark, or how to download statements.</p>
@@ -409,12 +425,17 @@ if (typeof window !== "undefined") Object.assign(window, { LAST_UPDATED, SOURCES
     const qd = document.createElement("div");
     qd.className = "q" + (r.kind === "pii" ? " hidden" : "");
     qd.textContent = r.kind === "pii" ? "Message hidden — it contained personal details" : q;
-    const ad = document.createElement("div");
-    ad.className = "a " + r.kind;
-    ad.innerHTML = (TAG[r.kind] ? `<span class="tag">${esc(TAG[r.kind])}</span>` : "") + `<p>${esc(r.text)}</p>` +
-      `<div class="foot">${r.source ? `<span>Source: <a href="${esc(r.source.url)}" target="_blank" rel="noopener">${esc(r.source.title)}</a> · ${esc(r.source.publisher)}</span>` : ""}<span>Last updated from sources: ${esc(r.updated)}</span></div>`;
-    log.append(qd, ad);
-    ad.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    log.append(qd);
+    const ty = document.createElement("div"); ty.className = "typing"; ty.innerHTML = "<i></i><i></i><i></i>";
+    log.append(ty); log.scrollTop = log.scrollHeight;
+    setTimeout(() => {
+      const ad = document.createElement("div");
+      ad.className = "a " + r.kind;
+      ad.innerHTML = (TAG[r.kind] ? `<span class="tag">${esc(TAG[r.kind])}</span>` : "") + `<p>${esc(r.text)}</p>` +
+        `<div class="foot">${r.source ? `<span>Source: <a href="${esc(r.source.url)}" target="_blank" rel="noopener">${esc(r.source.title)}</a> · ${esc(r.source.publisher)}</span>` : ""}<span>Last updated from sources: ${esc(r.updated)}</span></div>`;
+      ty.replaceWith(ad);
+      log.scrollTop = log.scrollHeight;
+    }, 450);
   }
   function ask(q) { if (!q.trim()) return; render(q, FAQ.answer(q)); }
 
