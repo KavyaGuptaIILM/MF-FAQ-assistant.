@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MF Facts Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, clinical help-desk — facts, a source, nothing else.
+   IDEA: a printed fund-facts card: each answer is a ruled slip with its source stamped at the foot.
+   PICTURE: the live chat itself, at the top, opened mid-use with one answered question.
+   COLOUR and TYPE: white / black / concrete planes, one safety-yellow mark on the facts-only note; Hanken Grotesk.
+   LAYOUT: modest title, chat column (max 760px), scope + sources beneath, disclaimer footer. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ececea);--mute:light-dark(#5b5b58,#a5a5a0);
+  --plane:light-dark(#d8d8d4,#2b2b29);--plane2:light-dark(#efefec,#232322);--line:light-dark(#c6c6c1,#3a3a37);
+  --yel:#ffe600;--warn:light-dark(#8a3b00,#ffb37a);--warnbg:light-dark(#fff3e8,#3a2616)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:820px;margin:0 auto;padding:clamp(20px,4vw,44px) max(4vw,16px) 40px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 20px;margin-bottom:18px}
+h1{font-size:clamp(28px,4.4vw,40px);line-height:1.05;font-weight:600;margin:0;text-wrap:balance;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:6px 0 0;font-size:15px}
+.note{display:inline-flex;align-items:center;gap:8px;background:var(--yel);color:#111;font-weight:600;font-size:14px;padding:7px 12px;border-radius:2px;white-space:nowrap}
+.note svg{flex:none}
+.chat{border:1px solid var(--line);background:var(--plane2);border-radius:4px;display:flex;flex-direction:column;min-height:440px}
+.log{flex:1;padding:18px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;max-height:62vh}
+.welcome{font-size:17px;margin:0}
+.ex{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ex button{font:inherit;font-size:14px;min-height:40px;padding:8px 14px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:999px;cursor:pointer}
+.ex button:hover{background:var(--ink);color:var(--bg)}
+.q{align-self:flex-end;max-width:85%;background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:14px 14px 2px 14px;font-size:15px}
+.q.hidden{background:var(--plane);color:var(--mute);font-style:italic}
+.a{align-self:flex-start;max-width:92%;background:var(--bg);border:1px solid var(--line);border-radius:2px 14px 14px 14px;overflow:hidden}
+.a p{margin:0;padding:12px 16px 10px}
+.a .tag{display:block;font-size:12px;font-weight:600;color:var(--mute);padding:10px 16px 0}
+.a.refuse,.a.pii{border-color:var(--warn)}.a.refuse .tag,.a.pii .tag{color:var(--warn)}
+.a.pii{background:var(--warnbg)}
+.foot{border-top:1px dashed var(--line);padding:8px 16px 10px;font-size:13px;color:var(--mute);display:grid;gap:2px}
+.foot a{color:var(--ink);font-weight:500;text-underline-offset:2px;overflow-wrap:anywhere}
+form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--bg)}
+input{flex:1;font:inherit;font-size:16px;min-height:46px;padding:10px 14px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
+input:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+form button{font:inherit;font-weight:600;min-height:46px;min-width:84px;padding:0 18px;border:0;border-radius:4px;background:var(--ink);color:var(--bg);cursor:pointer}
+.hint{font-size:13px;color:var(--mute);margin:8px 2px 0}
+.scope{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:26px 0 8px}
+.scope div{background:var(--plane);padding:12px 14px;border-radius:2px}
+.scope b{display:block;font-size:15px;line-height:1.25}
+.scope span{font-size:13px;color:var(--mute)}
+h2{font-size:20px;margin:28px 0 8px;font-weight:600}
+details{border-top:1px solid var(--line);padding:12px 0}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px}
+td a{color:var(--ink);overflow-wrap:anywhere}
+.how{margin:10px 0 0;padding-left:20px;color:var(--ink)}.how li{margin:4px 0}
+.disc{margin-top:26px;background:var(--plane);padding:14px 16px;font-size:14px;border-radius:2px}
+.disc b{display:block;margin-bottom:4px}
+@media(max-width:600px){.scope{grid-template-columns:repeat(2,minmax(0,1fr))}.log{max-height:none}.q,.a{max-width:100%}
+  table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute)}}
+@media(prefers-reduced-motion:no-preference){.a,.q{animation:in .22s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Mutual fund facts, with the source attached</h1>
+      <p class="sub">FAQ assistant for HDFC Mutual Fund schemes · built for Groww users · answers only from AMC, SEBI &amp; AMFI pages</p>
+    </div>
+    <span class="note" role="note"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="#111" stroke-width="1.6"/><path d="M8 4.2v4.6M8 10.9v.9" stroke="#111" stroke-width="1.8" stroke-linecap="round"/></svg>Facts-only. No investment advice.</span>
+  </header>
+
+  <section class="chat" aria-label="FAQ assistant">
+    <div class="log" id="log" aria-live="polite">
+      <div>
+        <p class="welcome">Hi! Ask me a factual question about HDFC Large Cap, Flexi Cap, Mid Cap or ELSS Tax Saver Fund — expense ratio, exit load, minimum SIP, lock-in, riskometer, benchmark, or how to download statements.</p>
+        <div class="ex" id="ex">
+          <button type="button">Expense ratio of HDFC Flexi Cap Fund?</button>
+          <button type="button">ELSS lock-in for SIP instalments?</button>
+          <button type="button">How do I download my capital-gains statement?</button>
+        </div>
+      </div>
+    </div>
+    <form id="f" autocomplete="off">
+      <label for="qin" class="sr" style="position:absolute;left:-9999px">Your question</label>
+      <input id="qin" name="q" maxlength="300" placeholder="e.g. Exit load of HDFC Mid Cap Fund?" autocomplete="off" spellcheck="true">
+      <button type="submit">Ask</button>
+    </form>
+  </section>
+  <p class="hint">Please don't type PAN, Aadhaar, account/folio numbers, OTPs, email or phone numbers. Nothing you type is saved; the chat clears when you close the page.</p>
+
+  <div class="scope" aria-label="Schemes covered">
+    <div><b>HDFC Large Cap Fund</b><span>Large cap · NIFTY 100 TRI</span></div>
+    <div><b>HDFC Flexi Cap Fund</b><span>Flexi cap · NIFTY 500 TRI</span></div>
+    <div><b>HDFC Mid Cap Fund</b><span>Mid cap · NIFTY Midcap 150 TRI</span></div>
+    <div><b>HDFC ELSS Tax Saver</b><span>ELSS · 3-year lock-in</span></div>
+  </div>
+
+  <h2>How it answers</h2>
+  <details>
+    <summary>Answer rules and sources (25 official pages)</summary>
+    <ol class="how">
+      <li>Blocks personal data (PAN, Aadhaar, phone, email, OTP, account numbers) before anything else runs.</li>
+      <li>Politely refuses buy/sell/"which is better" questions and points to AMFI investor education.</li>
+      <li>Never quotes or compares returns or NAVs; links the official scheme page or factsheet instead.</li>
+      <li>Retrieves the best-matching passage from a 58-passage corpus (BM25 + scheme/topic filters), answers in ≤3 sentences, and cites exactly one source.</li>
+      <li>If a fact isn't in the verified sources, it says so and links the scheme's KIM rather than guessing.</li>
+    </ol>
+    <table class="stack"><thead><tr><th>#</th><th>Source</th><th>Publisher</th><th>Type</th></tr></thead><tbody id="src"></tbody></table>
+  </details>
+
+  <div class="disc" role="note"><b>Disclaimer</b>Facts-only. No investment advice. Answers are taken from official public pages of HDFC Asset Management Company, SEBI and AMFI and may change; always verify on the linked source. This assistant does not recommend, rank or compare schemes and does not provide return or performance figures. Mutual fund investments are subject to market risks; read all scheme-related documents carefully. Student prototype for the NextLeap Product Management Fellowship; not affiliated with Groww or HDFC AMC.</div>
+</div>
+
+<script>
+// Corpus for the HDFC Mutual Fund facts-only FAQ assistant (Groww project, NextLeap Milestone 4).
+// Every chunk is written from one official public page (HDFC AMC / SEBI / AMFI) and points to it.
+// Accessed: 28 Nov 2026.
+const LAST_UPDATED = "28 Nov 2026";
+
+const SOURCES = [
+  { id: "S01", publisher: "HDFC AMC", type: "Scheme page", title: "HDFC Large Cap Fund – Direct Plan", url: "https://www.hdfcfund.com/explore/mutual-funds/hdfc-large-cap-fund/direct" },
+  { id: "S02", publisher: "HDFC AMC", type: "Scheme page", title: "HDFC Large Cap Fund – Regular Plan", url: "https://www.hdfcfund.com/explore/mutual-funds/hdfc-large-cap-fund/regular" },
+  { id: "S03", publisher: "HDFC AMC", type: "Scheme page", title: "HDFC Flexi Cap Fund – Direct Plan", url: "https://www.hdfcfund.com/explore/mutual-funds/hdfc-flexi-cap-fund/direct" },
+  { id: "S04", publisher: "HDFC AMC", type: "Scheme page", title: "HDFC Flexi Cap Fund – Regular Plan", url: "https://www.hdfcfund.com/explore/mutual-funds/hdfc-flexi-cap-fund/regular" },
+  { id: "S05", publisher: "HDFC AMC", type: "Scheme page", title: "HDFC Mid Cap Fund – Direct Plan", url: "https://www.hdfcfund.com/explore/mutual-funds/hdfc-mid-cap-fund/direct" },
+  { id: "S06", publisher: "HDFC AMC", type: "Scheme page", title: "HDFC Mid Cap Fund – Regular Plan", url: "https://www.hdfcfund.com/explore/mutual-funds/hdfc-mid-cap-fund/regular" },
+  { id: "S07", publisher: "HDFC AMC", type: "Scheme page", title: "HDFC ELSS Tax Saver Fund – Direct Plan", url: "https://www.hdfcfund.com/explore/mutual-funds/hdfc-elss-tax-saver/direct" },
+  { id: "S08", publisher: "HDFC AMC", type: "Scheme page", title: "HDFC ELSS Tax Saver Fund – Regular Plan", url: "https://www.hdfcfund.com/explore/mutual-funds/hdfc-elss-tax-saver-fund/regular" },
+  { id: "S09", publisher: "HDFC AMC", type: "KIM", title: "KIM – HDFC Large Cap Fund (21 Nov 2025)", url: "https://files.hdfcfund.com/s3fs-public/KIM/2025-11/KIM%20-%20HDFC%20Large%20Cap%20Fund%20dated%20November%2021%2C%202025_0.pdf" },
+  { id: "S10", publisher: "HDFC AMC", type: "KIM", title: "KIM – HDFC Flexi Cap Fund (25 Nov 2026)", url: "https://files.hdfcfund.com/s3fs-public/KIM/2026-11/KIM_HDFC%20Flexi%20Cap%20Fund%20dated%20November%2025%2C%202026_0.pdf" },
+  { id: "S11", publisher: "HDFC AMC", type: "KIM", title: "KIM – HDFC Mid Cap Fund (25 Nov 2026)", url: "https://files.hdfcfund.com/s3fs-public/KIM/2026-11/KIM_HDFC%20Mid%20Cap%20Fund%20dated%20November%2025%2C%202026.pdf" },
+  { id: "S12", publisher: "HDFC AMC", type: "KIM", title: "KIM – HDFC ELSS Tax Saver Fund (25 Nov 2026)", url: "https://files.hdfcfund.com/s3fs-public/KIM/2026-11/KIM_HDFC%20ELSS%20-%20Tax%20Saver%20Fund%20dated%20November%2025%2C%202026.pdf" },
+  { id: "S13", publisher: "HDFC AMC", type: "Factsheet index", title: "HDFC MF – Monthly factsheets", url: "https://www.hdfcfund.com/mutual-funds/factsheets" },
+  { id: "S14", publisher: "HDFC AMC", type: "Statement guide", title: "HDFC MF – Download Account Statement", url: "https://www.hdfcfund.com/account-statement" },
+  { id: "S15", publisher: "HDFC AMC", type: "Statement guide", title: "HDFC MF – Request Statement (online, SMS, IVR)", url: "https://www.hdfcfund.com/information/request-statement" },
+  { id: "S16", publisher: "HDFC AMC", type: "Statement guide", title: "HDFC MF – How to get a capital gain statement", url: "https://www.hdfcfund.com/learners-corner/beginner/how-get-capital-gain-statement-mutual-fund-schemes-india" },
+  { id: "S17", publisher: "HDFC AMC", type: "FAQ", title: "HDFC MF – Direct Plan FAQs", url: "https://www.hdfcfund.com/services/faqs/introduction-direct-plan" },
+  { id: "S18", publisher: "HDFC AMC", type: "Education", title: "HDFC MF – Key terms & concepts", url: "https://hdfcfund.com/learners-corner/beginner/key-terms-concepts" },
+  { id: "S19", publisher: "AMFI", type: "Education", title: "AMFI – Expense Ratio (TER)", url: "https://www.amfiindia.com/investor/knowledge-center-info?zoneName=expenseRatio" },
+  { id: "S20", publisher: "SEBI", type: "Circular", title: "SEBI circular – Product labelling, Risk-o-meter (5 Oct 2020)", url: "https://www.sebi.gov.in/sebi_data/attachdocs/oct-2020/1602580413614.pdf" },
+  { id: "S21", publisher: "AMFI (Mutual Funds Sahi Hai)", type: "Education", title: "What is a Riskometer and its levels", url: "https://www.mutualfundssahihai.com/en/what-riskometer-and-what-are-different-levels" },
+  { id: "S22", publisher: "AMFI (Mutual Funds Sahi Hai)", type: "Education", title: "Who should invest in ELSS (lock-in per SIP)", url: "https://www.mutualfundssahihai.com/en/who-should-invest-in-tax-saving-mutual-funds" },
+  { id: "S23", publisher: "SEBI", type: "Education", title: "SEBI Investor – A Guide to ELSS", url: "https://investor.sebi.gov.in/elss.html" },
+  { id: "S24", publisher: "AMFI (Mutual Funds Sahi Hai)", type: "Education", title: "What is the Total Return Index (TRI)", url: "https://www.mutualfundssahihai.com/en/what-total-return-index-tri-mutual-fund" },
+  { id: "S25", publisher: "AMFI (Mutual Funds Sahi Hai)", type: "Education", title: "How will I evaluate my risk profile?", url: "https://www.mutualfundssahihai.com/en/how-will-i-evaluate-my-risk-profile" }
+];
+
+const SCHEMES = {
+  large: { name: "HDFC Large Cap Fund", aliases: ["large cap", "largecap", "large-cap", "top 100", "top100"], direct: "S01", regular: "S02", kim: "S09" },
+  flexi: { name: "HDFC Flexi Cap Fund", aliases: ["flexi cap", "flexicap", "flexi-cap", "flexi"], direct: "S03", regular: "S04", kim: "S10" },
+  mid:   { name: "HDFC Mid Cap Fund", aliases: ["mid cap", "midcap", "mid-cap", "mid cap opportunities"], direct: "S05", regular: "S06", kim: "S11" },
+  elss:  { name: "HDFC ELSS Tax Saver Fund", aliases: ["elss", "tax saver", "taxsaver", "tax saving", "tax-saver", "80c fund"], direct: "S07", regular: "S08", kim: "S12" }
+};
+
+// topic: expense | exit | sip | lumpsum | lockin | risk | benchmark | manager | docs | aum | type | statement | cg | plan | entry | factsheet | tax
+const CHUNKS = [
+  // ---------- HDFC Large Cap Fund ----------
+  { scheme: "large", topic: "expense", src: "S01", text: "The total expense ratio (TER) of HDFC Large Cap Fund is 1.02% for the Direct Plan and 1.58% for the Regular Plan, as shown on HDFC MF's scheme pages. TER includes additional expenses and GST on management fees, and AMCs can revise it, so check the scheme page for the latest figure." },
+  { scheme: "large", topic: "exit", src: "S01", text: "HDFC Large Cap Fund charges an exit load of 1.00% if units are redeemed or switched out within 1 year from the date of allotment. No exit load is payable after 1 year, and none is levied on bonus units or units allotted on IDCW reinvestment." },
+  { scheme: "large", topic: "sip", src: "S01", text: "The minimum SIP amount for HDFC Large Cap Fund is ₹100, as listed on HDFC MF's scheme page." },
+  { scheme: "large", topic: "lockin", src: "S01", text: "HDFC Large Cap Fund has no lock-in period (the scheme page lists lock-in as NA). Redemptions within 1 year of allotment attract a 1.00% exit load." },
+  { scheme: "large", topic: "risk", src: "S01", text: "HDFC Large Cap Fund is rated 'Very High' on the SEBI riskometer, as shown on HDFC MF's scheme page. The riskometer is reviewed monthly, so the latest level is published with the monthly portfolio disclosure." },
+  { scheme: "large", topic: "benchmark", src: "S01", text: "The benchmark of HDFC Large Cap Fund is the NIFTY 100 Total Returns Index (TRI). The scheme keeps at least 80% exposure to large-cap stocks, i.e. the 100 largest companies by full market capitalisation as defined by SEBI." },
+  { scheme: "large", topic: "manager", src: "S01", text: "HDFC Large Cap Fund is managed by Mr. Rahul Baijal, with Mr. Dhruv Muchhal as the dedicated fund manager for overseas investments." },
+  { scheme: "large", topic: "type", src: "S01", text: "HDFC Large Cap Fund (renamed from HDFC Top 100 Fund on 1 Jan 2025) is an open-ended equity scheme predominantly investing in large-cap stocks. It aims at long-term capital appreciation with a minimum 80% exposure to large-cap stocks." },
+  { scheme: "large", topic: "aum", src: "S01", text: "HDFC Large Cap Fund's AUM is ₹37,293.95 crore as of 30 Sep 2026, per HDFC MF's scheme page." },
+  { scheme: "large", topic: "docs", src: "S09", text: "The Key Information Memorandum (KIM) for HDFC Large Cap Fund is dated 21 Nov 2025 and is published on HDFC MF's website along with the SID. The KIM summarises the objective, riskometer, loads and minimum investment." },
+
+  // ---------- HDFC Flexi Cap Fund ----------
+  { scheme: "flexi", topic: "expense", src: "S03", text: "The total expense ratio (TER) of HDFC Flexi Cap Fund is 0.74% for the Direct Plan and 1.34% for the Regular Plan, as shown on HDFC MF's scheme pages. TER includes additional expenses and GST on management fees, and AMCs can revise it, so check the scheme page for the latest figure." },
+  { scheme: "flexi", topic: "exit", src: "S03", text: "HDFC Flexi Cap Fund charges an exit load of 1.00% if units are redeemed or switched out within 1 year from the date of allotment. No exit load is payable if units are redeemed after 1 year." },
+  { scheme: "flexi", topic: "sip", src: "S03", text: "The minimum SIP amount for HDFC Flexi Cap Fund is ₹100, as listed on HDFC MF's scheme page." },
+  { scheme: "flexi", topic: "lockin", src: "S03", text: "HDFC Flexi Cap Fund has no lock-in period (the scheme page lists lock-in as NA). Redemptions within 1 year of allotment attract a 1.00% exit load." },
+  { scheme: "flexi", topic: "risk", src: "S03", text: "HDFC Flexi Cap Fund is rated 'Very High' on the SEBI riskometer, as shown on HDFC MF's scheme page. The riskometer is reviewed monthly, so the latest level is published with the monthly portfolio disclosure." },
+  { scheme: "flexi", topic: "benchmark", src: "S03", text: "The benchmark of HDFC Flexi Cap Fund is the NIFTY 500 Total Returns Index (TRI)." },
+  { scheme: "flexi", topic: "manager", src: "S03", text: "HDFC Flexi Cap Fund is managed by Mr. Amit B Ganatra (Senior Fund Manager, Equities), with Mr. Dhruv Muchhal for overseas investments." },
+  { scheme: "flexi", topic: "type", src: "S03", text: "HDFC Flexi Cap Fund is an open-ended dynamic equity scheme investing across large-cap, mid-cap and small-cap stocks. It is offered in Direct and Regular plans, each with Growth and IDCW options." },
+  { scheme: "flexi", topic: "aum", src: "S03", text: "HDFC Flexi Cap Fund's AUM is ₹1,10,441.27 crore as of 31 Oct 2026, per HDFC MF's scheme page." },
+  { scheme: "flexi", topic: "docs", src: "S10", text: "The Key Information Memorandum (KIM) for HDFC Flexi Cap Fund is dated 25 Nov 2026 and is published on HDFC MF's website along with the SID. The KIM summarises the objective, riskometer, loads and minimum investment." },
+
+  // ---------- HDFC Mid Cap Fund ----------
+  { scheme: "mid", topic: "expense", src: "S05", text: "The total expense ratio (TER) of HDFC Mid Cap Fund is 0.73% for the Direct Plan and 1.30% for the Regular Plan, as shown on HDFC MF's scheme pages. TER includes additional expenses and GST on management fees, and AMCs can revise it, so check the scheme page for the latest figure." },
+  { scheme: "mid", topic: "exit", src: "S05", text: "HDFC Mid Cap Fund charges an exit load of 1.00% if units are redeemed or switched out within 1 year from the date of allotment. No exit load is payable after 1 year, and none is levied on bonus units or units allotted on dividend reinvestment." },
+  { scheme: "mid", topic: "sip", src: "S05", text: "The minimum SIP amount for HDFC Mid Cap Fund is ₹100. The minimum lump-sum investment is also ₹100 for both the initial and additional purchase." },
+  { scheme: "mid", topic: "lumpsum", src: "S05", text: "The minimum lump-sum investment in HDFC Mid Cap Fund is ₹100 for the initial purchase and ₹100 for additional purchases." },
+  { scheme: "mid", topic: "lockin", src: "S05", text: "HDFC Mid Cap Fund has no lock-in period (the scheme page lists lock-in as NA). Redemptions within 1 year of allotment attract a 1.00% exit load." },
+  { scheme: "mid", topic: "risk", src: "S05", text: "HDFC Mid Cap Fund is rated 'Very High' on the SEBI riskometer, as shown on HDFC MF's scheme page. The riskometer is reviewed monthly, so the latest level is published with the monthly portfolio disclosure." },
+  { scheme: "mid", topic: "benchmark", src: "S05", text: "The benchmark of HDFC Mid Cap Fund is the NIFTY Midcap 150 Total Returns Index (TRI). The scheme keeps at least 65% exposure to mid-cap stocks." },
+  { scheme: "mid", topic: "manager", src: "S05", text: "HDFC Mid Cap Fund is managed by Mr. Chirag Setalvad (Head of Equities), with Mr. Dhruv Muchhal for overseas investments." },
+  { scheme: "mid", topic: "type", src: "S05", text: "HDFC Mid Cap Fund is an open-ended equity scheme predominantly investing in mid-cap stocks, with at least 65% exposure to mid caps. It is offered in Direct and Regular plans with Growth and IDCW options." },
+  { scheme: "mid", topic: "aum", src: "S05", text: "HDFC Mid Cap Fund's AUM is ₹1,00,687.07 crore as of 31 Oct 2026, per HDFC MF's scheme page." },
+  { scheme: "mid", topic: "docs", src: "S11", text: "The Key Information Memorandum (KIM) for HDFC Mid Cap Fund is dated 25 Nov 2026 and is published on HDFC MF's website along with the SID. The KIM summarises the objective, riskometer, loads and minimum investment." },
+
+  // ---------- HDFC ELSS Tax Saver Fund ----------
+  { scheme: "elss", topic: "expense", src: "S07", text: "The total expense ratio (TER) of HDFC ELSS Tax Saver Fund is 1.18% for the Direct Plan and 1.75% for the Regular Plan, as shown on HDFC MF's scheme pages. TER includes additional expenses and GST on management fees, and AMCs can revise it, so check the scheme page for the latest figure." },
+  { scheme: "elss", topic: "exit", src: "S07", text: "HDFC ELSS Tax Saver Fund has no exit load (listed as NIL on the scheme page). Units cannot be redeemed until the statutory 3-year lock-in from allotment is complete." },
+  { scheme: "elss", topic: "sip", src: "S07", text: "The minimum SIP amount for HDFC ELSS Tax Saver Fund is ₹500. The minimum lump-sum and additional purchase amount is also ₹500." },
+  { scheme: "elss", topic: "lumpsum", src: "S07", text: "The minimum lump-sum investment in HDFC ELSS Tax Saver Fund is ₹500, and the minimum additional purchase is also ₹500." },
+  { scheme: "elss", topic: "lockin", src: "S07", text: "HDFC ELSS Tax Saver Fund has a statutory lock-in of 3 years from the date of allotment, as stated on HDFC MF's scheme page. Units can be redeemed or switched out only after the lock-in ends." },
+  { scheme: "elss", topic: "tax", src: "S07", text: "Investments in HDFC ELSS Tax Saver Fund are eligible for a deduction from gross total income of up to ₹1.5 lakh under Section 80C of the Income Tax Act, 1961, for individuals and HUFs. The investment carries a 3-year statutory lock-in." },
+  { scheme: "elss", topic: "risk", src: "S07", text: "HDFC ELSS Tax Saver Fund is rated 'Very High' on the SEBI riskometer, as shown on HDFC MF's scheme page. The riskometer is reviewed monthly, so the latest level is published with the monthly portfolio disclosure." },
+  { scheme: "elss", topic: "benchmark", src: "S07", text: "The benchmark of HDFC ELSS Tax Saver Fund is the NIFTY 500 Total Returns Index (TRI)." },
+  { scheme: "elss", topic: "manager", src: "S07", text: "HDFC ELSS Tax Saver Fund is managed by Mr. Amar Kalkundrikar (Fund Manager – Equities), with Mr. Dhruv Muchhal for overseas investments." },
+  { scheme: "elss", topic: "type", src: "S07", text: "HDFC ELSS Tax Saver Fund (formerly HDFC TaxSaver) is an open-ended Equity Linked Savings Scheme with a statutory lock-in of 3 years and tax benefit. It invests 80–100% in equity and equity-related instruments." },
+  { scheme: "elss", topic: "aum", src: "S07", text: "HDFC ELSS Tax Saver Fund's AUM is ₹15,108.43 crore as of 31 Oct 2026, per HDFC MF's scheme page." },
+  { scheme: "elss", topic: "docs", src: "S12", text: "The Key Information Memorandum (KIM) for HDFC ELSS Tax Saver Fund is dated 25 Nov 2026 and is published on HDFC MF's website along with the SID. The KIM summarises the objective, riskometer, loads, lock-in and minimum investment." },
+
+  // ---------- General / concept chunks ----------
+  { scheme: null, topic: "expense", src: "S19", text: "The Total Expense Ratio (TER) is the total cost of running a scheme (management fees, admin, registrar, custodian, audit, marketing) expressed as a percentage of its average daily net assets. NAV is published after deducting these expenses, and AMCs must disclose every scheme's TER daily on their website and AMFI's." },
+  { scheme: null, topic: "plan", src: "S17", text: "A Direct Plan is for investments made without a distributor, so it has a lower expense ratio than the Regular Plan of the same scheme because no distributor commission is paid. HDFC MF launched Direct Plans on 1 Jan 2013 following a SEBI circular dated 13 Sep 2012." },
+  { scheme: null, topic: "sip", src: "S18", text: "A Systematic Investment Plan (SIP) lets you invest in a mutual fund through smaller periodic instalments instead of one lump sum. Each scheme sets its own minimum SIP amount, listed on its official scheme page." },
+  { scheme: null, topic: "exit", src: "S18", text: "An exit load is a charge deducted from the NAV when you redeem units before a specified period, and is generally levied to discourage early withdrawals. The repurchase price you receive is the NAV minus the exit load, if applicable." },
+  { scheme: null, topic: "entry", src: "S01", text: "Mutual funds in India currently do not levy entry loads, as noted on HDFC MF's scheme pages. Exit loads, where applicable, are listed per scheme." },
+  { scheme: null, topic: "risk", src: "S20", text: "Under SEBI's Risk-o-meter circular (5 Oct 2020), every scheme is labelled at one of six levels: Low, Low to Moderate, Moderate, Moderately High, High or Very High. The level is evaluated monthly and disclosed within 10 days of month-end on the AMC and AMFI websites." },
+  { scheme: null, topic: "riskdef", src: "S21", text: "The riskometer is a standardised risk scale introduced by SEBI that every mutual fund scheme document must display upfront. It has six levels, from Low to Very High, based on the risk of the scheme's underlying holdings." },
+  { scheme: null, topic: "lockin", src: "S22", text: "ELSS funds have a 3-year lock-in, and it applies separately to each SIP instalment. To withdraw the full amount invested over 12 months, you wait until the last instalment completes 3 years." },
+  { scheme: null, topic: "tax", src: "S23", text: "An ELSS is a diversified equity fund that invests at least 80% in equity and has a 3-year lock-in, the shortest among Section 80C options. Investments up to ₹1.5 lakh per financial year qualify for deduction under Section 80C." },
+  { scheme: null, topic: "benchmark", src: "S24", text: "A benchmark is the market index a scheme's performance is compared against. SEBI requires mutual funds to use the Total Return Index (TRI) variant, which includes dividends as well as price changes." },
+  { scheme: null, topic: "statement", src: "S14", text: "To download an HDFC MF account statement, go to hdfcfund.com/account-statement, choose PAN-based (all folios) or folio-based, verify with OTP, pick the period and tap 'Send Email'. The statement is emailed to your registered email ID and there is no charge." },
+  { scheme: null, topic: "statement2", src: "S15", text: "You can also request an HDFC MF account statement by SMS to 56767 (format: CAMS H SOA <folio> <password>), through IVR on 1800-3010-6767, or at any Investor Service Centre. Dividend, exit-load and capital-gains statements are available via investor-web.hdfcfund.com." },
+  { scheme: null, topic: "cg", src: "S16", text: "To get a capital-gains statement, request a consolidated capital-gains report on the RTA's website (CAMS or KFintech) using your registered PAN and email, choosing the financial year and email delivery. You can also generate it on the AMC's website, or request a CAS in the 'capital gains' format; the emailed PDF is password-protected." },
+  { scheme: null, topic: "factsheet", src: "S13", text: "HDFC MF publishes a monthly factsheet for all its schemes, with portfolio, riskometer, TER and official performance data. You can download it from the Factsheets section of hdfcfund.com." },
+  { scheme: null, topic: "docs", src: "S13", text: "Each HDFC MF scheme page links its Scheme Information Document (SID), Key Information Memorandum (KIM), leaflet and fund facts. The KIM is a short summary of objective, risks, loads and minimum investment, while the SID is the full offer document." }
+];
+
+if (typeof module !== "undefined") module.exports = { LAST_UPDATED, SOURCES, SCHEMES, CHUNKS };
+if (typeof window !== "undefined") Object.assign(window, { LAST_UPDATED, SOURCES, SCHEMES, CHUNKS });
+
+</script>
+<script>
+// Facts-only FAQ engine: PII guard -> advice/performance refusal -> scope check -> retrieval (BM25 + metadata boosts) -> extractive answer + one citation.
+(function (root) {
+  const C = (typeof module !== "undefined") ? require("./corpus.js") : root;
+  const { SOURCES, SCHEMES, CHUNKS, LAST_UPDATED } = C;
+  const SRC = Object.fromEntries(SOURCES.map(s => [s.id, s]));
+
+  // ---------- 1. PII guard (nothing is stored; the message is not echoed back) ----------
+  const PII = [
+    { kind: "PAN", re: /\b[a-z]{5}\s?[0-9]{4}\s?[a-z]\b/i },
+    { kind: "Aadhaar", re: /\b[2-9]\d{3}[\s-]?\d{4}[\s-]?\d{4}\b/ },
+    { kind: "email", re: /[\w.+-]+@[\w-]+\.[\w.-]+/ },
+    { kind: "phone", re: /(\+?91[\s-]?)?\b[6-9]\d{4}[\s-]?\d{5}\b/ },
+    { kind: "OTP", re: /\botp\b[^a-z]{0,12}\d{4,8}|\b\d{4,8}\b[^a-z]{0,12}\botp\b/i },
+    { kind: "account/folio number", re: /\b(folio|account|a\/c|acct|bank)\s*(no\.?|number|num|#)?\s*[:#-]?\s*\d{5,}/i },
+    { kind: "long ID number", re: /\b\d{9,18}\b/ }
+  ];
+
+  // ---------- 2. Intent rules ----------
+  const ADVICE = [
+    /\bshould (i|we)\b/, /\bshall i\b/, /\bcan i (buy|sell|invest)\b/, /\brecommend/, /\bsuggest/, /\badvi[cs]e\b/,
+    /\bbest\b/, /\bbetter\b/, /\bworth\b/, /\bgood (fund|scheme|investment|time|option|choice|idea)\b/, /\bis (it|this|.*fund) good\b/,
+    /\bwhich (fund|scheme|one|plan) (is|to|should)\b/, /\bportfolio\b/, /\ballocat/, /\bhow much (should|to|do i need to) invest\b/,
+    /\b(right|suitable|ideal) for me\b/, /\bsafe(st)?\b/, /\b(buy|sell|redeem|exit|invest) (now|today|this (week|month|year))\b/,
+    /\bpredict/, /\bwill (it|the fund|nav|this) (go|rise|grow|fall|crash|increase|drop)/, /\bforecast\b/, /\btarget price\b/,
+    /\bkya (mujhe|main)\b/, /\b(lena|lu|lun|lagau|lagana|bechna|bechu) chahiye\b/, /\bachha hai\b/, /\bbehtar\b/
+  ];
+  const PERF = [
+    /\breturns?\b/, /\bcagr\b/, /\bxirr\b/, /\bperform/, /\bhow much (will|would|can) i (get|earn|make)\b/, /\boutperform/,
+    /\bbeat (the )?(benchmark|index|market)/, /\balpha\b/, /\bgrowth rate\b/, /\bpast \d+ ?(year|yr)/, /\b(1|3|5|10)[- ]?(y|yr|year)s? (return|performance)/,
+    /\bnav\b/, /\bprofit\b/, /\bkitna (return|milega|kamaunga)\b/
+  ];
+  const OTHER_AMC = /\b(sbi|icici|axis|nippon|kotak|parag parikh|ppfas|mirae|uti|quant|dsp|tata|aditya birla|absl|motilal|franklin|canara|bandhan|edelweiss|invesco|hsbc|navi|groww mutual|groww mf|zerodha fund)\b/;
+  const OTHER_HDFC = /\bhdfc (small ?cap|balanced advantage|liquid|index|nifty|sensex|gold|silver|focused|value|multi ?cap|large (and|&) mid|hybrid|debt|gilt|arbitrage|infrastructure|defence|pharma|banking|business cycle|mnc|retirement|children|equity savings|dynamic)/;
+
+  const TOPICS = {
+    expense: [/expense ratio/, /\bter\b/, /\bexpenses?\b/, /\bcharges?\b/, /\bfees?\b/, /\bcost\b/, /\bkharcha\b/],
+    exit: [/exit load/, /\bexit\b/, /redemption (charge|fee|load)/, /withdraw(al)? (charge|fee|penalty)/, /\bpenalty\b/],
+    entry: [/entry load/],
+    sip: [/\bsip\b/, /systematic investment/, /\bmonthly (investment|amount)\b/],
+    lumpsum: [/lump ?sum/, /one[- ]time/, /minimum (investment|amount|purchase)/, /\bmin(imum)? invest/, /additional purchase/],
+    lockin: [/lock[- ]?in/, /\blocked\b/, /how long .*(hold|stay)/],
+    risk: [/risk-?o-?meter/, /\brisk ?meter\b/, /\brisk (level|rating|category|profile of the (fund|scheme))\b/, /\brisky\b/, /\brisk\b/],
+    benchmark: [/benchmark/, /\bindex\b/, /\btri\b/],
+    manager: [/fund manager/, /\bmanag(er|ed|es)\b/],
+    aum: [/\baum\b/, /fund size/, /assets under management/, /corpus size/, /\bsize of\b/],
+    docs: [/\bkim\b/, /\bsid\b/, /key information memorandum/, /scheme information document/, /offer document/],
+    factsheet: [/fact ?sheet/],
+    cg: [/capital[- ]?gains?/, /\bcg statement\b/, /tax (statement|report|proof)/, /\bstcg\b|\bltcg\b/],
+    statement: [/statement/, /\bcas\b/, /\bsoa\b/],
+    tax: [/\b80 ?c\b/, /tax (benefit|deduction|saving|exemption)/, /\bdeduction\b/],
+    plan: [/direct (plan|vs|or|and)/, /regular (plan|vs|or|and)/, /direct.*regular|regular.*direct/],
+    type: [/\bwhat (is|kind of|type of)\b/, /\bcategory\b/, /\bobjective\b/, /\babout\b/, /\btell me\b/, /\bdetails?\b/]
+  };
+  const SCHEME_TOPICS = new Set(["expense", "exit", "sip", "lumpsum", "lockin", "risk", "benchmark", "manager", "aum", "type", "docs", "tax"]);
+
+  // ---------- 3. BM25 index ----------
+  const STOP = new Set("the a an of for in is to and or what whats how do does i my me on with by at as be it this that from are can you your hdfc fund scheme mutual plan".split(" "));
+  const tok = s => s.toLowerCase().replace(/[^a-z0-9₹%\s-]/g, " ").split(/[\s-]+/).filter(w => w && !STOP.has(w));
+  const docs = CHUNKS.map(c => tok(c.text + " " + c.topic + " " + (c.scheme ? SCHEMES[c.scheme].name : "")));
+  const N = docs.length, avgdl = docs.reduce((a, d) => a + d.length, 0) / N;
+  const df = {}; docs.forEach(d => new Set(d).forEach(w => df[w] = (df[w] || 0) + 1));
+  function bm25(qTokens, i) {
+    const d = docs[i], k1 = 1.4, b = 0.75; let s = 0;
+    for (const q of qTokens) {
+      const f = d.filter(w => w === q).length; if (!f) continue;
+      const idf = Math.log(1 + (N - df[q] + 0.5) / (df[q] + 0.5));
+      s += idf * (f * (k1 + 1)) / (f + k1 * (1 - b + b * d.length / avgdl));
+    }
+    return s;
+  }
+
+  // ---------- helpers ----------
+  const link = id => ({ title: SRC[id].title, url: SRC[id].url, publisher: SRC[id].publisher });
+  const out = (kind, text, srcId, extra = {}) => ({ kind, text, source: srcId ? link(srcId) : null, updated: LAST_UPDATED, ...extra });
+  const detectSchemes = q => Object.entries(SCHEMES).filter(([, s]) => s.aliases.some(a => q.includes(a))).map(([k]) => k);
+  const detectTopics = q => Object.entries(TOPICS).filter(([, rs]) => rs.some(r => r.test(q))).map(([k]) => k);
+  const sentences = t => (t.match(/[^.!?]+[.!?]+(\s|$)/g) || [t]).length;
+
+  function answer(raw) {
+    const query = (raw || "").trim();
+    if (!query) return out("clarify", "Please type a question about one of the four HDFC schemes, e.g. “Exit load of HDFC Mid Cap Fund?”", null);
+
+    // 1. PII
+    const hit = PII.find(p => p.re.test(query));
+    if (hit) return out("pii", "For your safety I can't accept personal details such as PAN, Aadhaar, account or folio numbers, OTPs, email or phone numbers, so your message was not stored or processed. Please ask again without them, for example “How do I download my capital-gains statement?”", "S14", { piiKind: hit.kind });
+
+    const q = " " + query.toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, " ") + " ";
+
+    // 2. Advice / opinion
+    if (ADVICE.some(r => r.test(q)))
+      return out("refuse", "I can only share facts from official documents, so I can't say whether to buy, sell, switch or pick a scheme. Whether a scheme suits you depends on your goals and risk profile; AMFI's investor-education page explains how to assess that, or you can consult a SEBI-registered investment adviser.", "S25");
+
+    const schemes = detectSchemes(q);
+
+    // 3. Performance / returns
+    const isIndexTerm = /total returns? index|\btri\b|benchmark/.test(q) && !/\b(fund|scheme)'?s? returns?\b|\bcagr\b|\bperform/.test(q);
+    if (!isIndexTerm && PERF.some(r => r.test(q))) {
+      const sid = schemes.length === 1 ? SCHEMES[schemes[0]].direct : "S13";
+      const where = schemes.length === 1 ? `the official ${SCHEMES[schemes[0]].name} page and HDFC MF's monthly factsheet` : "HDFC MF's official monthly factsheet";
+      return out("refuse", `I don't calculate, quote or compare returns or NAVs. For official performance data, please refer to ${where}.`, sid);
+    }
+
+    // 4. Scope
+    if (OTHER_AMC.test(q) && !schemes.length)
+      return out("oos", "I only cover four HDFC Mutual Fund schemes: Large Cap, Flexi Cap, Mid Cap and ELSS Tax Saver. For other AMCs' schemes, please check that AMC's official scheme page or AMFI.", "S19");
+    if (OTHER_HDFC.test(q))
+      return out("oos", "That HDFC scheme is outside my corpus; I cover HDFC Large Cap, Flexi Cap, Mid Cap and ELSS Tax Saver Fund only. Its official details are in HDFC MF's monthly factsheet.", "S13");
+    if (schemes.length > 1)
+      return out("clarify", `I answer one scheme at a time and don't compare schemes. Which one do you mean: ${schemes.map(s => SCHEMES[s].name).join(" or ")}?`, null);
+
+    let topics = detectTopics(q);
+    if (topics.length > 1) topics = topics.filter(t => t !== "type");            // "what is the exit load" -> exit
+    if (topics.includes("cg")) topics = ["cg"];                                    // capital-gains beats generic "statement"
+    if (topics.includes("entry")) topics = ["entry"];
+    if (topics.includes("lumpsum") && topics.includes("sip")) topics = topics.filter(t => t !== "lumpsum");
+    const scheme = schemes[0] || null;
+
+    // ELSS-on-SIP lock-in is a general rule (each instalment) -> general source
+    if (topics.includes("lockin") && /\bsip|instal?ment/.test(q) && (!scheme || scheme === "elss"))
+      return fromChunk(CHUNKS.find(c => !c.scheme && c.topic === "lockin"));
+    // Riskometer definition question without a scheme
+    if (topics.includes("risk") && !scheme && /\bwhat (is|are)|levels?|mean|explain|how often|updated?|monthly|change|decided|calculated/.test(q))
+      return fromChunk(CHUNKS.find(c => !c.scheme && c.topic === (/levels?|monthly|how often|updated?|change/.test(q) ? "risk" : "riskdef")));
+
+    // 5. Retrieval
+    const qt = tok(q);
+    let best = null, bestScore = 0;
+    CHUNKS.forEach((c, i) => {
+      if (scheme && c.scheme && c.scheme !== scheme) return;                       // never mix schemes
+      let s = bm25(qt, i);
+      if (topics.includes(c.topic) || (c.topic === "statement2" && topics.includes("statement"))) s += 6;
+      if (scheme && c.scheme === scheme) s += 4;
+      if (!scheme && !c.scheme) s += 1.5;                                          // no scheme named -> prefer concept chunks
+      if (c.topic === "statement2" && /\bsms|ivr|phone|call|offline|branch\b/.test(q)) s += 4;
+      if (s > bestScore) { bestScore = s; best = c; }
+    });
+
+    // Scheme-specific fact asked without a scheme -> ask which one (unless a concept chunk matched the topic)
+    const asksConcept = /\bwhat (is|are|does)\b|\bmeaning\b|\bmean\b|\bdefin|\bexplain|\bhow (is|does|do)\b|\bdifference\b/.test(q);
+    if (!scheme && topics.some(t => SCHEME_TOPICS.has(t)) && !(asksConcept && best && !best.scheme && topics.includes(best.topic)))
+      return out("clarify", "Which scheme do you mean: HDFC Large Cap, Flexi Cap, Mid Cap or ELSS Tax Saver Fund? I'll share the exact figure from its official page.", null);
+
+    // Scheme named, topic known, but no verified chunk for that pair -> honest gap + KIM link
+    if (scheme && topics.length && best && !(topics.includes(best.topic) && best.scheme === scheme) && !(best.scheme === null && topics.includes(best.topic) && !SCHEME_TOPICS.has(best.topic)))
+      return out("gap", `I don't have a verified figure for that in my sources for ${SCHEMES[scheme].name}. Please check its Key Information Memorandum (KIM) on HDFC MF's website.`, SCHEMES[scheme].kim);
+
+    if (!best || bestScore < 4.5)
+      return out("gap", "I couldn't find that in my official sources. I answer factual questions on expense ratio, exit load, minimum SIP, lock-in, riskometer, benchmark and statements for four HDFC schemes.", "S13");
+
+    const r = fromChunk(best);
+    // expense question naming the Regular plan -> cite the Regular plan page (same figures, exact page)
+    if (best.topic === "expense" && best.scheme && /\bregular\b/.test(q) && !/\bdirect\b/.test(q)) r.source = link(SCHEMES[best.scheme].regular);
+    return r;
+  }
+
+  function fromChunk(c) {
+    const r = out("answer", c.text, c.src, { scheme: c.scheme ? SCHEMES[c.scheme].name : null, topic: c.topic });
+    r.sentences = sentences(c.text);
+    return r;
+  }
+
+  const api = { answer, SOURCES, SCHEMES, CHUNKS, LAST_UPDATED };
+  if (typeof module !== "undefined") module.exports = api; else root.FAQ = api;
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+{
+  const log = document.getElementById("log"), form = document.getElementById("f"), input = document.getElementById("qin");
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const TAG = { answer: "", refuse: "Facts-only reply", pii: "Personal details blocked", oos: "Outside my scope", clarify: "Need one detail", gap: "Not in my sources" };
+
+  function render(q, r) {
+    const qd = document.createElement("div");
+    qd.className = "q" + (r.kind === "pii" ? " hidden" : "");
+    qd.textContent = r.kind === "pii" ? "Message hidden — it contained personal details" : q;
+    const ad = document.createElement("div");
+    ad.className = "a " + r.kind;
+    ad.innerHTML = (TAG[r.kind] ? `<span class="tag">${esc(TAG[r.kind])}</span>` : "") + `<p>${esc(r.text)}</p>` +
+      `<div class="foot">${r.source ? `<span>Source: <a href="${esc(r.source.url)}" target="_blank" rel="noopener">${esc(r.source.title)}</a> · ${esc(r.source.publisher)}</span>` : ""}<span>Last updated from sources: ${esc(r.updated)}</span></div>`;
+    log.append(qd, ad);
+    ad.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+  function ask(q) { if (!q.trim()) return; render(q, FAQ.answer(q)); }
+
+  form.addEventListener("submit", e => { e.preventDefault(); const q = input.value; input.value = ""; ask(q); input.focus(); });
+  document.getElementById("ex").addEventListener("click", e => { if (e.target.tagName === "BUTTON") ask(e.target.textContent); });
+
+  document.getElementById("src").innerHTML = FAQ.SOURCES.map((s, i) =>
+    `<tr><td data-l="#">${i + 1}</td><td data-l="Source"><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a></td><td data-l="Publisher">${esc(s.publisher)}</td><td data-l="Type">${esc(s.type)}</td></tr>`).join("");
+
+  // open mid-use with one answered example
+  ask("Expense ratio of HDFC Flexi Cap Fund?");
+}
+</script>
+</body>
+</html>
